@@ -1,0 +1,38 @@
+name: Build check
+
+# Fork-only check that the Linux, Windows and Android ports still build. Not meant for upstream.
+on:
+  push:
+    branches: [ci-check]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Build
+        run: ./build.sh linux 0.0.0
+
+  windows:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Build
+        run: ./build.sh windows 0.0.0
+
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Free disk space
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+      - name: Build
+        # No release keystore here: the APK is signed with the debug key.
+        run: |
+          python3 -I tools/android_deps.py --accept-licenses > /dev/null
+          ./build.sh android 0.0.0
