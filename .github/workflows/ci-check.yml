@@ -1,6 +1,7 @@
 name: Build check
 
-# Fork-only check that the Linux, Windows and Android ports still build. Not meant for upstream.
+# Fork-only check that the Linux, Windows, Android, macOS and iOS ports still build. Not meant for upstream.
+# Nothing is uploaded: the builds only have to finish.
 on:
   push:
     branches: [ci-check]
@@ -15,14 +16,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Build
-        run: ./build.sh linux 0.0.0
+        run: ./build.sh linux 0.0.1
 
   windows:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Build
-        run: ./build.sh windows 0.0.0
+        run: ./build.sh windows 0.0.1
 
   android:
     runs-on: ubuntu-24.04
@@ -35,4 +36,39 @@ jobs:
         # No release keystore here: the APK is signed with the debug key.
         run: |
           python3 -I tools/android_deps.py --accept-licenses > /dev/null
-          ./build.sh android 0.0.0
+          ./build.sh android 0.0.1
+
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Libraries
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+        run: brew install cmake pkg-config sdl2 openal-soft cairo freetype fontconfig curl qrencode
+      - name: Build
+        run: |
+          ./build.sh mac 0.0.1
+          ls -l build/release/*-macos-${{ matrix.arch }}-*.dmg
+          ls build/mac/Glassline.app/Contents/Frameworks
+
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Tools
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+        run: brew install cmake pkg-config meson ninja gperf
+      - name: Build
+        run: |
+          ./build.sh ios 0.0.1
+          ls -l build/release/*-ios-*.ipa
